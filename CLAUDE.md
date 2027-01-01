@@ -17,7 +17,7 @@ Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce
 - `index.html` : coquille + dessins des produits (symboles SVG `i-*`).
 - `css/app.css` : thèmes Nuit (défaut) et Sable, variables de couleur, mise en page tablette dès 900 px.
 - `js/engine.js` : calculs. `js/store.js` : stockage. `js/app.js` : écrans et feuilles.
-- `sw.js` : cache hors connexion. **Monter `VERSION` à chaque livraison** (et `version` de `package.json`).
+- `sw.js` : cache hors connexion. **Monter `VERSION` à chaque livraison**, avec `APP_VERSION` (`js/app.js`, affichée dans Articles) et `version` de `package.json`.
 - Mise en ligne : GitHub Pages par `.github/workflows/pages.yml` à chaque fusion dans `main` (chemins relatifs obligatoires).
 
 ## Vérifier

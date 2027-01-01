@@ -4,6 +4,7 @@ import {
 } from './engine.js';
 import { load, save, newEvent, askPersistence, newDeviceId } from './store.js';
 
+const APP_VERSION = '1.0.2';
 const S = load();
 const ui = { tab: 'caisse', cat: 'tout', pay: 'especes', received: null, scope: 'event' };
 const $ = s => document.querySelector(s);
@@ -160,7 +161,7 @@ function viewArticles() {
    <div class="st">Réglages</div>
    <div class="card"><div class="sec" style="margin-top:4px">Thème</div><div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-th="nuit" class="${S.theme === 'nuit' ? 'on' : ''}">Nuit</button><button data-th="sable" class="${S.theme === 'sable' ? 'on' : ''}">Sable</button></div>
     <button class="row" data-act="device"><span class="l"><span>Nom de cet appareil<div class="sub">${esc(S.device?.name ?? '')}</div></span></span><span class="chev">›</span></button></div>
-   <p class="sub" style="text-align:center;margin:20px 0">Les ventes sont gardées sur cet appareil. Exportez-les à la fin de chaque événement.</p>
+   <p class="sub" style="text-align:center;margin:20px 0">Les ventes sont gardées sur cet appareil. Exportez-les à la fin de chaque événement.<br>Version ${APP_VERSION}</p>
   </div>`;
 }
 function sheetProduct(id, cat) {
@@ -398,4 +399,16 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!document.act
 render();
 if (!S.device) sheetDevice(true);
 askPersistence();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Mises à jour : on vérifie à chaque retour sur l'app ; la nouvelle version s'installe et la page se recharge
+// seule, sauf si un panier est en cours (elle attend alors la prochaine ouverture).
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading || Object.keys(S.cart).length || $('#layer .veil')) return;
+    reloading = true; location.reload();
+  });
+}

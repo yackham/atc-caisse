@@ -1,0 +1,10 @@
+{
+  "name": "atc-caisse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Caisse de buvette de l'Autruche Tennis Club",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

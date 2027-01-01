@@ -1,0 +1,25 @@
+# Buvette ATC — caisse de l'Autruche Tennis Club
+
+App web installable (PWA) pour la buvette du club : loto, tournois, TMC. iPhone et tablette Android.
+Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce qui est propre à cette app.
+
+## Principes
+- Aucun serveur. Chaque vente est écrite tout de suite dans l'appareil (`localStorage`), hors connexion compris.
+- Un seul calcul : tout montant, total, monnaie, bilan et fusion passe par `js/engine.js` (pur, testé). Montants en centimes.
+- Une vente garde nom et prix du moment, l'appareil qui l'a saisie (`device`) et son événement.
+- Plusieurs appareils : export `.json` (Bilan › Envoyer les ventes), import avec aperçu (`planMerge`) :
+  identifiants de vente préfixés par l'appareil, jamais de doublon, événement rattaché par nom + date,
+  annulation reprise si plus récente (`updatedAt`).
+- Pas d'éco-cup (décision de Yann, 01/01/2027). Une seule tuile « Soda » pour Coca, Ice tea, Orangina.
+- Après « Enregistrer », le récap en gros sert à la personne qui remet les tickets : ne pas le retirer.
+
+## Fichiers
+- `index.html` : coquille + dessins des produits (symboles SVG `i-*`).
+- `css/app.css` : thèmes Nuit (défaut) et Sable, variables de couleur, mise en page tablette dès 900 px.
+- `js/engine.js` : calculs. `js/store.js` : stockage. `js/app.js` : écrans et feuilles.
+- `sw.js` : cache hors connexion. **Monter `VERSION` à chaque livraison** (et `version` de `package.json`).
+- Mise en ligne : GitHub Pages par `.github/workflows/pages.yml` à chaque fusion dans `main` (chemins relatifs obligatoires).
+
+## Vérifier
+- `npm test` (moteur).
+- Servir le dossier (`python3 -m http.server`) et vérifier à 390×844, 320×640 et 1280×800, en Nuit et en Sable.

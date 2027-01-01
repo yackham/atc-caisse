@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_PRODUCTS as P, euro, parsePrice, hourText, cartLines, linesTotal, linesCount,
-  addToCart, changeDue, defaultNote, makeSale, summarize, salesToCSV, planMerge, exportFile, matchEvent,
+  addToCart, changeDue, defaultNote, makeSale, summarize, salesToCSV, planMerge, exportFile, matchEvent, migrateCatalog,
 } from '../js/engine.js';
 
 test('euro écrit les montants à la française', () => {
@@ -28,12 +28,12 @@ test('hourText suit la règle « 18 h 30 »', () => {
 test('panier : coca, 2 sandwichs, 4 crêpes', () => {
   let c = {};
   c = addToCart(c, 'soda', 1);
-  c = addToCart(c, 'jb', 2);
+  c = addToCart(c, 'sandwich', 2);
   c = addToCart(c, 'cn', 4);
   const L = cartLines(c, P);
   assert.equal(linesTotal(L), 200 + 600 + 1000);
   assert.equal(linesCount(L), 7);
-  assert.deepEqual(L.map(l => l.id), ['jb', 'cn', 'soda']);
+  assert.deepEqual(L.map(l => l.id), ['sandwich', 'cn', 'soda']);
 });
 
 test('retirer sous zéro enlève la ligne', () => {
@@ -167,4 +167,24 @@ test('un fichier étranger est refusé', () => {
 test('matchEvent ignore majuscules et accents', () => {
   assert.equal(matchEvent([{ id: 'a', name: 'Tournoi été', date: '2027-07-01' }], { id: 'b', name: 'TOURNOI ETE', date: '2027-07-01' }).id, 'a');
   assert.equal(matchEvent([{ id: 'a', name: 'Loto', date: '2027-01-17' }], { id: 'b', name: 'Loto', date: '2027-01-18' }), null);
+});
+
+test('une tuile par ticket : un seul Sandwich', () => {
+  assert.equal(P.filter(p => /sandwich|jambon/i.test(p.name)).length, 1);
+  assert.equal(P.find(p => p.id === 'sandwich').price, 300);
+});
+
+test('migration : les deux sandwichs deviennent Sandwich, le panier suit', () => {
+  const old = [{ id: 'chips', name: 'Chips', price: 100, cat: 'miam' }, { id: 'jb', name: 'Jambon beurre', price: 320, cat: 'miam', icon: 'jb' }, { id: 'jf', name: 'Jambon fromage', price: 300, cat: 'miam', icon: 'jf' }, { id: 'eau', name: 'Eau', price: 100, cat: 'boissons' }];
+  const r = migrateCatalog(old, { jb: 1, jf: 2, eau: 1 });
+  assert.deepEqual(r.products.map(p => p.id), ['chips', 'sandwich', 'eau']);
+  assert.equal(r.products[1].price, 320);          // garde le prix réglé sur l'appareil
+  assert.deepEqual(r.cart, { eau: 1, sandwich: 3 });
+  const again = migrateCatalog(r.products, r.cart);  // rien ne bouge la deuxième fois
+  assert.equal(again.products, r.products);
+});
+
+test('migration : un catalogue déjà modifié (un seul sandwich) n\'est pas touché', () => {
+  const custom = [{ id: 'jb', name: 'Jambon beurre', price: 300, cat: 'miam' }];
+  assert.equal(migrateCatalog(custom, {}).products, custom);
 });

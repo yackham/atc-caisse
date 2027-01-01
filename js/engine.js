@@ -8,12 +8,12 @@ export const CATEGORIES = [
   { id: 'boissons', name: 'Les boissons' },
 ];
 
-// Tarifs de l'affiche du loto (janvier 2027).
+// Tarifs de l'affiche du loto (janvier 2027). Une tuile par ticket imprimé (choix de Yann, 01/01/2027) :
+// le détail (jambon beurre ou fromage, quel soda) se fait à la buvette.
 export const DEFAULT_PRODUCTS = [
   { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
   { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
-  { id: 'jb', name: 'Jambon beurre', price: 300, cat: 'miam', icon: 'jb' },
-  { id: 'jf', name: 'Jambon fromage', price: 300, cat: 'miam', icon: 'jf' },
+  { id: 'sandwich', name: 'Sandwich', price: 300, cat: 'miam', icon: 'jb' },
   { id: 'cs', name: 'Crêpe sucre', price: 200, cat: 'douceurs', icon: 'cs' },
   { id: 'cn', name: 'Crêpe nutella / confiture', price: 250, cat: 'douceurs', icon: 'cn' },
   { id: 'gateau', name: 'Gâteau (part)', price: 100, cat: 'douceurs', icon: 'gateau' },
@@ -22,6 +22,22 @@ export const DEFAULT_PRODUCTS = [
   { id: 'soda', name: 'Soda', price: 200, cat: 'boissons', icon: 'soda' },
   { id: 'cafe', name: 'Café', price: 100, cat: 'boissons', icon: 'cafe' },
 ];
+
+// Catalogue v2 : les deux sandwichs deviennent « Sandwich », comme le ticket imprimé.
+// On ne touche qu'aux appareils qui ont encore les deux sandwichs d'origine ; le panier suit.
+export const CATALOG_VERSION = 2;
+export function migrateCatalog(products, cart = {}) {
+  const jb = products.find(p => p.id === 'jb'), jf = products.find(p => p.id === 'jf');
+  if (!jb || !jf || products.some(p => p.id === 'sandwich')) return { products, cart };
+  const sandwich = { id: 'sandwich', name: 'Sandwich', price: jb.price, cat: jb.cat, icon: 'jb', ...(jb.off && jf.off ? { off: true } : {}) };
+  const next = [];
+  for (const p of products) { if (p.id === 'jb') next.push(sandwich); else if (p.id !== 'jf') next.push(p); }
+  const c = { ...cart };
+  const q = (c.jb || 0) + (c.jf || 0);
+  delete c.jb; delete c.jf;
+  if (q) c.sandwich = (c.sandwich || 0) + q;
+  return { products: next, cart: c };
+}
 
 export const PAYMENTS = [
   { id: 'carte', name: 'Carte' },

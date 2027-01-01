@@ -23,3 +23,9 @@ Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce
 ## Vérifier
 - `npm test` (moteur).
 - Servir le dossier (`python3 -m http.server`) et vérifier à 390×844, 320×640 et 1280×800, en Nuit et en Sable.
+
+## Adresse partagée
+L'app est servie sous `yackham.github.io/atc-caisse/`, la même origine que les autres sites GitHub Pages de Yann.
+- Clés de stockage toujours préfixées `atc.` ; caches toujours préfixés `atc-caisse-`, et le service worker ne supprime que ceux-là.
+- Le service worker n'intercepte que les adresses sous `/atc-caisse/`.
+- Ne jamais conseiller d'effacer les données du site « github.io » dans Safari : cela efface aussi les autres sites.

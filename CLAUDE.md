@@ -18,6 +18,7 @@ Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce
 - `css/app.css` : thèmes Nuit (défaut) et Sable, variables de couleur, mise en page tablette dès 900 px.
 - `js/engine.js` : calculs. `js/store.js` : stockage. `js/app.js` : écrans et feuilles.
 - `sw.js` : cache hors connexion. **Monter `VERSION` à chaque livraison** (et `version` de `package.json`).
+- Mise en ligne : GitHub Pages par `.github/workflows/pages.yml` à chaque fusion dans `main` (chemins relatifs obligatoires).
 
 ## Vérifier
 - `npm test` (moteur).

@@ -1,6 +1,6 @@
 // Fonctionnement hors connexion : tous les fichiers de l'app sont gardés en cache.
 // Monter VERSION à chaque livraison pour que les appareils prennent la nouvelle version.
-const VERSION = 'atc-caisse-1.0.0';
+const VERSION = 'atc-caisse-1.0.1';
 const FILES = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/store.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/mascotte.webp',

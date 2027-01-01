@@ -51,7 +51,7 @@ function drawRail() {
 
 // ---------- caisse ----------
 function cartRows(lines) {
-  return lines.map(l => `<div class="row"><span class="l">${ic(l.icon, 'ic')}<span><span class="qq">${l.qty}×</span> ${esc(l.name)}</span></span><b>${euro(l.total)}</b></div>`).join('')
+  return lines.map(l => `<div class="row"><span class="l">${ic(l.icon, 'ic')}<span>${esc(l.name)}<div class="sub">${euro(l.total)}</div></span></span><span class="step"><button data-minus="${l.id}" aria-label="Retirer un ${esc(l.name)}">−</button><b>${l.qty}</b><button data-plus="${l.id}" aria-label="Ajouter un ${esc(l.name)}">+</button></span></div>`).join('')
     || '<div class="empty">Touchez des articles</div>';
 }
 function viewCaisse() {
@@ -62,7 +62,7 @@ function viewCaisse() {
   return `${top('Caisse')}
   <div class="cols"><div class="left">
    <div class="tabs">${[['tout', 'Tout'], ...CATEGORIES.map(c => [c.id, c.name])].map(([id, n]) => `<button data-cat="${id}" class="${ui.cat === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <div class="grid">${list.map(p => `<button class="it" data-p="${p.id}" aria-label="${esc(p.name)}, ${euro(p.price)}">${ic(p.icon)}<span class="n">${esc(p.name)}</span><span class="p">${euro(p.price)}</span>${S.cart[p.id] ? `<span class="q">${S.cart[p.id]}</span>` : ''}</button>`).join('') || '<div class="empty">Aucun article ici. Ajoutez-en dans l\'onglet Articles.</div>'}</div>
+   <div class="grid">${list.map(p => `<div class="cell"><button class="it" data-p="${p.id}" aria-label="${esc(p.name)}, ${euro(p.price)}">${ic(p.icon)}<span class="n">${esc(p.name)}</span><span class="p">${euro(p.price)}</span>${S.cart[p.id] ? `<span class="q">${S.cart[p.id]}</span>` : ''}</button>${S.cart[p.id] ? `<button class="minus" data-minus="${p.id}" aria-label="Retirer un ${esc(p.name)}">−</button>` : ''}</div>`).join('') || '<div class="empty">Aucun article ici. Ajoutez-en dans l\'onglet Articles.</div>'}</div>
    ${bar}
   </div>
   <aside class="cart"><div class="st" style="margin-top:0">Panier<span>${nb ? `<button data-act="clear">Vider</button>` : lbl}</span></div><div class="rows">${cartRows(lines)}</div>${bar}</aside>
@@ -103,7 +103,7 @@ function sheetRecap(sale) {
    <div class="sec"><span>À remettre</span><span>${linesCount(sale.lines)} ticket${linesCount(sale.lines) > 1 ? 's' : ''}</span></div>
    ${sale.lines.map(l => `<div class="row recap"><span class="l">${ic(prod(l.id)?.icon, 'ic')}<span>${esc(l.name)}</span></span><b class="rq">${l.qty}</b></div>`).join('')}
    <div class="row"><span class="l"><b>Total</b></span><b>${euro(sale.total)}</b></div>
-   <div style="margin-top:20px"><button class="btn p" data-act="close">Client suivant</button></div>`, 'recap');
+   <div class="foot"><button class="btn p" data-act="close">Client suivant</button></div>`, 'recap');
 }
 
 // ---------- ventes ----------
@@ -173,8 +173,8 @@ function sheetProduct(id, cat) {
     <label class="lbl" for="pc">Rubrique</label><select id="pc">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === p.cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
     <span class="lbl">Dessin</span><div class="icons">${ICONS.map(k => `<button type="button" data-icon="${k}" class="${k === p.icon ? 'on' : ''}" aria-label="${k}">${ic(k)}</button>`).join('')}</div>
     ${id ? `<label class="sw"><span>En vente ce soir</span><input type="checkbox" id="pa" ${p.off ? '' : 'checked'}></label>` : ''}
+    ${id ? `<div style="margin-top:16px"><button type="button" class="btn d" data-del="${id}">Supprimer l'article</button></div>` : ''}
     <div class="btns"><button type="button" class="btn" data-act="close">Annuler</button><button class="btn p">Enregistrer</button></div>
-    ${id ? `<div style="margin-top:12px"><button type="button" class="btn d" data-del="${id}">Supprimer l'article</button></div>` : ''}
    </form>`);
 }
 function submitProduct(form) {
@@ -198,7 +198,7 @@ function sheetEvent() {
    <form id="ef"><div class="sec"><span>Nouvel événement</span></div>
     <label class="lbl" for="en">Nom</label><input id="en" placeholder="Tournoi, TMC, Loto…" maxlength="30" autocomplete="off">
     <label class="lbl" for="ed">Date</label><input id="ed" type="date" value="${today}">
-    <div style="margin-top:16px"><button class="btn p">Commencer cet événement</button></div></form>`);
+    <div class="foot"><button class="btn p">Commencer cet événement</button></div></form>`);
 }
 
 // ---------- export ----------
@@ -250,7 +250,7 @@ function sheetImport() {
    ${r.same ? `<div class="row"><span class="l">Déjà présentes, ignorées</span><b>${r.same}</b></div>` : ''}
    ${r.linked.length ? `<div class="sec"><span>Rattachement</span></div>${r.linked.map(x => `<div class="row"><span class="l">${esc(x.from.name)} de l'autre appareil → ${esc(eventLabel(x.to))} d'ici</span></div>`).join('')}` : ''}
    ${r.created.length ? `<div class="sec"><span>Nouveaux événements</span></div>${r.created.map(e => `<div class="row"><span class="l">${esc(eventLabel(e))}</span></div>`).join('')}` : ''}
-   ${r.add.length || r.update.length ? '<div class="btns"><button class="btn" data-act="close">Annuler</button><button class="btn p" data-act="merge">Ajouter</button></div>' : '<div style="margin-top:20px"><button class="btn" data-act="close">Fermer</button></div>'}`);
+   ${r.add.length || r.update.length ? '<div class="btns"><button class="btn" data-act="close">Annuler</button><button class="btn p" data-act="merge">Ajouter</button></div>' : '<div class="foot"><button class="btn" data-act="close">Fermer</button></div>'}`);
 }
 function doMerge() {
   const r = ui.plan; if (!r) return;
@@ -266,7 +266,7 @@ function sheetDevice(first) {
    <div class="sub">Chaque vente garde le nom de l'appareil qui l'a saisie : en réunissant deux appareils, on sait d'où vient chaque vente.</div>
    <form id="df"><label class="lbl" for="dn">Nom de cet appareil</label><input id="dn" value="${esc(S.device?.name ?? '')}" maxlength="30" placeholder="iPhone du club" autocomplete="off">
     <div class="tabs" style="padding:10px 0 0;flex-wrap:wrap">${sugg.map(n => `<button type="button" data-dname="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <div style="margin-top:18px"><button class="btn p">${first ? 'Commencer' : 'Enregistrer'}</button></div></form>`, first ? 'first' : '');
+    <div class="foot"><button class="btn p">${first ? 'Commencer' : 'Enregistrer'}</button></div></form>`, first ? 'first' : '');
 }
 
 // ---------- feuilles ----------
@@ -326,6 +326,8 @@ document.addEventListener('click', e => {
   const t = e.target, c = s => t.closest(s);
   let el;
   if ((el = c('.it'))) { if (!press?.done) change(el.dataset.p, 1); press = null; return; }
+  if ((el = c('[data-minus]'))) { change(el.dataset.minus, -1); refreshPay(); if (!Object.keys(S.cart).length) closeSheet(); return; }
+  if ((el = c('[data-plus]'))) { change(el.dataset.plus, 1); refreshPay(); return; }
   if ((el = c('[data-veil]')) && t === el) return $('.sheet[data-kind=first]') ? null : closeSheet();
   if ((el = c('[data-dname]'))) { $('#dn').value = el.dataset.dname; return; }
   if ((el = c('[data-tab]'))) { ui.tab = el.dataset.tab; render(); $('#view .scr, #view .grid')?.scrollTo(0, 0); return; }

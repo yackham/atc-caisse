@@ -4,7 +4,7 @@ import {
 } from './engine.js';
 import { load, save, newEvent, askPersistence, newDeviceId } from './store.js';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const S = load();
 const ui = { tab: 'caisse', cat: 'tout', pay: 'especes', received: null, scope: 'event' };
 const $ = s => document.querySelector(s);

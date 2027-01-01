@@ -272,9 +272,12 @@ function sheetDevice(first) {
 // ---------- feuilles ----------
 function openSheet(html, kind = '') {
   const had = !!$('#layer .veil');
+  const old = $('#layer .sheet');
+  const top = old && old.dataset.kind === kind ? old.scrollTop : 0;
   $('#layer').innerHTML = `<div class="veil" data-veil><div class="sheet" role="dialog" aria-modal="true" data-kind="${kind}"><div class="grab"></div>${html}</div></div>`;
   document.body.style.overflow = 'hidden';
-  if (!had) history.pushState({ sheet: 1 }, '');
+  if (had) { const sh = $('#layer .sheet'); sh.style.animation = 'none'; $('#layer .veil').style.animation = 'none'; sh.scrollTop = top; }
+  else history.pushState({ sheet: 1 }, '');
 }
 function closeSheet(fromHistory) {
   if (!$('#layer .veil')) return;
@@ -304,9 +307,15 @@ document.addEventListener('touchend', () => {
 });
 
 // ---------- rendu ----------
+// Redessiner l'écran sans le faire remonter : on garde la position de chaque zone qui défile.
+const SCROLLERS = ['.grid', '.scr', '.cart .rows', '.tabs'];
 function render() {
   const v = { caisse: viewCaisse, ventes: viewVentes, bilan: viewBilan, articles: viewArticles }[ui.tab];
+  const same = $('#view').dataset.view === ui.tab;
+  const keep = same ? SCROLLERS.map(sel => [...document.querySelectorAll('#view ' + sel)].map(e => [e.scrollTop, e.scrollLeft])) : null;
   $('#view').innerHTML = v();
+  $('#view').dataset.view = ui.tab;
+  if (keep) SCROLLERS.forEach((sel, i) => document.querySelectorAll('#view ' + sel).forEach((e, j) => { const k = keep[i][j]; if (k) { e.scrollTop = k[0]; e.scrollLeft = k[1]; } }));
   drawRail();
 }
 function refreshPay() { if ($('.sheet[data-kind=pay]')) sheetPay(); }

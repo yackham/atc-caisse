@@ -10,7 +10,7 @@ Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce
 - Plusieurs appareils : export `.json` (Bilan › Envoyer les ventes), import avec aperçu (`planMerge`) :
   identifiants de vente préfixés par l'appareil, jamais de doublon, événement rattaché par nom + date,
   annulation reprise si plus récente (`updatedAt`).
-- Pas d'éco-cup (décision de Yann, 01/01/2027). Une seule tuile « Soda » pour Coca, Ice tea, Orangina.
+- Pas d'éco-cup (décision de Yann, 01/01/2027). Une tuile par ticket imprimé (choix de Yann) : « Sandwich » pour les deux sandwichs, « Soda » pour Coca, Ice tea, Orangina ; le détail se fait à la buvette. Les crêpes restent deux tuiles (prix différents).
 - Après « Enregistrer », le récap en gros sert à la personne qui remet les tickets : ne pas le retirer.
 
 ## Fichiers

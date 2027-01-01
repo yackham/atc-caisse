@@ -1,7 +1,7 @@
 // Stockage local de l'appareil. Chaque vente est écrite tout de suite : rien ne se perd sans réseau.
-import { DEFAULT_PRODUCTS } from './engine.js';
+import { DEFAULT_PRODUCTS, CATALOG_VERSION, migrateCatalog } from './engine.js';
 
-const K = { products: 'atc.products', sales: 'atc.sales', events: 'atc.events', current: 'atc.current', theme: 'atc.theme', cart: 'atc.cart', device: 'atc.device' };
+const K = { products: 'atc.products', sales: 'atc.sales', events: 'atc.events', current: 'atc.current', theme: 'atc.theme', cart: 'atc.cart', device: 'atc.device', catalog: 'atc.catalog' };
 
 function read(key, fallback) {
   try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
@@ -20,13 +20,20 @@ export function load() {
   if (!Array.isArray(events) || !events.length) events = [newEvent('Loto')];
   let current = read(K.current, events[events.length - 1].id);
   if (!events.some(e => e.id === current)) current = events[events.length - 1].id;
+  let products = read(K.products, null), cart = read(K.cart, {});
+  if (!products) products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+  else if ((read(K.catalog, 1)) < CATALOG_VERSION) {
+    ({ products, cart } = migrateCatalog(products, cart));
+    write(K.products, products); write(K.cart, cart);
+  }
+  write(K.catalog, CATALOG_VERSION);
   return {
-    products: read(K.products, DEFAULT_PRODUCTS.map(p => ({ ...p }))),
+    products,
     sales: read(K.sales, []),
     events,
     current,
     theme: read(K.theme, 'nuit'),
-    cart: read(K.cart, {}),
+    cart,
     device: read(K.device, null), // { id, name } : nommé au premier lancement
   };
 }

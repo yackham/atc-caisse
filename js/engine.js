@@ -11,32 +11,52 @@ export const CATEGORIES = [
 // Tarifs de l'affiche du loto (janvier 2027). Une tuile par ticket imprimé (choix de Yann, 01/01/2027) :
 // le détail (jambon beurre ou fromage, quel soda) se fait à la buvette.
 export const DEFAULT_PRODUCTS = [
-  { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
-  { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
   { id: 'sandwich', name: 'Sandwich', price: 300, cat: 'miam', icon: 'jb' },
-  { id: 'cs', name: 'Crêpe sucre', price: 200, cat: 'douceurs', icon: 'cs' },
-  { id: 'cn', name: 'Crêpe nutella / confiture', price: 250, cat: 'douceurs', icon: 'cn' },
-  { id: 'gateau', name: 'Gâteau (part)', price: 100, cat: 'douceurs', icon: 'gateau' },
-  { id: 'biere', name: 'Bière blonde', price: 250, cat: 'boissons', icon: 'biere' },
-  { id: 'eau', name: 'Eau 50 cl', price: 100, cat: 'boissons', icon: 'eau' },
-  { id: 'soda', name: 'Soda', price: 200, cat: 'boissons', icon: 'soda' },
+  { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
+  { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
+  { id: 'crepe', name: 'Crêpe', price: 250, cat: 'douceurs', icon: 'cn' },
+  { id: 'gateau', name: 'Gâteau', price: 100, cat: 'douceurs', icon: 'gateau' },
+  { id: 'soda', name: 'Boisson', price: 200, cat: 'boissons', icon: 'soda' },
+  { id: 'biere', name: 'Bière', price: 250, cat: 'boissons', icon: 'biere' },
+  { id: 'eau', name: 'Eau', price: 100, cat: 'boissons', icon: 'eau' },
   { id: 'cafe', name: 'Café', price: 100, cat: 'boissons', icon: 'cafe' },
 ];
 
-// Catalogue v2 : les deux sandwichs deviennent « Sandwich », comme le ticket imprimé.
-// On ne touche qu'aux appareils qui ont encore les deux sandwichs d'origine ; le panier suit.
-export const CATALOG_VERSION = 2;
-export function migrateCatalog(products, cart = {}) {
-  const jb = products.find(p => p.id === 'jb'), jf = products.find(p => p.id === 'jf');
-  if (!jb || !jf || products.some(p => p.id === 'sandwich')) return { products, cart };
-  const sandwich = { id: 'sandwich', name: 'Sandwich', price: jb.price, cat: jb.cat, icon: 'jb', ...(jb.off && jf.off ? { off: true } : {}) };
+// Passage des appareils déjà installés au catalogue des tickets imprimés.
+// v2 : les deux sandwichs deviennent « Sandwich ».
+// v3 (02/01/2027) : les 8 tickets du club, plus le hot-dog gardé à la demande de Yann.
+// Les deux crêpes deviennent « Crêpe » à 2,50 €, les noms suivent les tickets.
+// On ne touche qu'à ce qui est encore d'origine ; le panier suit.
+export const CATALOG_VERSION = 3;
+const TICKET_NAMES = { 'Gâteau (part)': 'Gâteau', 'Bière blonde': 'Bière', 'Eau 50 cl': 'Eau', 'Soda': 'Boisson' };
+function fold(products, cart, fromIds, into) {
+  const olds = fromIds.map(id => products.find(p => p.id === id));
+  if (olds.some(p => !p) || products.some(p => p.id === into.id)) return { products, cart };
+  const merged = { ...into, ...(olds.every(p => p.off) ? { off: true } : {}) };
   const next = [];
-  for (const p of products) { if (p.id === 'jb') next.push(sandwich); else if (p.id !== 'jf') next.push(p); }
+  for (const p of products) { if (p.id === fromIds[0]) next.push(merged); else if (!fromIds.includes(p.id)) next.push(p); }
   const c = { ...cart };
-  const q = (c.jb || 0) + (c.jf || 0);
-  delete c.jb; delete c.jf;
-  if (q) c.sandwich = (c.sandwich || 0) + q;
+  const q = fromIds.reduce((n, id) => n + (c[id] || 0), 0);
+  fromIds.forEach(id => delete c[id]);
+  if (q) c[into.id] = (c[into.id] || 0) + q;
   return { products: next, cart: c };
+}
+export function migrateCatalog(products, cart = {}, from = 1) {
+  let r = { products, cart };
+  if (from < 2) {
+    const jb = products.find(p => p.id === 'jb');
+    r = fold(r.products, r.cart, ['jb', 'jf'], { id: 'sandwich', name: 'Sandwich', price: jb ? jb.price : 300, cat: jb ? jb.cat : 'miam', icon: 'jb' });
+  }
+  if (from < 3) {
+    const cn = r.products.find(p => p.id === 'cn');
+    r = fold(r.products, r.cart, ['cs', 'cn'], { id: 'crepe', name: 'Crêpe', price: cn ? cn.price : 250, cat: cn ? cn.cat : 'douceurs', icon: 'cn' });
+    const c = { ...r.cart };
+    const next = r.products.map(p => {
+      return TICKET_NAMES[p.name] ? { ...p, name: TICKET_NAMES[p.name] } : p;
+    });
+    r = { products: next, cart: c };
+  }
+  return r;
 }
 
 export const PAYMENTS = [

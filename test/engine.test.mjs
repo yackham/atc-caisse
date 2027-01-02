@@ -29,11 +29,11 @@ test('panier : coca, 2 sandwichs, 4 crêpes', () => {
   let c = {};
   c = addToCart(c, 'soda', 1);
   c = addToCart(c, 'sandwich', 2);
-  c = addToCart(c, 'cn', 4);
+  c = addToCart(c, 'crepe', 4);
   const L = cartLines(c, P);
   assert.equal(linesTotal(L), 200 + 600 + 1000);
   assert.equal(linesCount(L), 7);
-  assert.deepEqual(L.map(l => l.id), ['sandwich', 'cn', 'soda']);
+  assert.deepEqual(L.map(l => l.id), ['sandwich', 'crepe', 'soda']);
 });
 
 test('retirer sous zéro enlève la ligne', () => {
@@ -67,9 +67,9 @@ test('bilan : total, classement, heures, paiements, annulations', () => {
   const at = h => new Date(2027, 0, 17, h, 10).getTime();
   const sales = [
     makeSale({ cart: { biere: 2 }, products: P, payment: 'carte', eventId: 'e', now: at(20), id: 'a' }),
-    makeSale({ cart: { cn: 1, cafe: 1 }, products: P, payment: 'especes', received: 500, eventId: 'e', now: at(21), id: 'b' }),
+    makeSale({ cart: { crepe: 1, cafe: 1 }, products: P, payment: 'especes', received: 500, eventId: 'e', now: at(21), id: 'b' }),
     makeSale({ cart: { biere: 1 }, products: P, payment: 'especes', received: 500, eventId: 'e', now: at(21), id: 'c' }),
-    { ...makeSale({ cart: { hotdog: 5 }, products: P, payment: 'carte', eventId: 'e', now: at(22), id: 'd' }), cancelled: true },
+    { ...makeSale({ cart: { sandwich: 5 }, products: P, payment: 'carte', eventId: 'e', now: at(22), id: 'd' }), cancelled: true },
   ];
   const b = summarize(sales);
   assert.equal(b.total, 500 + 350 + 250);
@@ -106,7 +106,7 @@ function twoDevices() {
     makeSale({ cart: { cafe: 1 }, products: P, payment: 'carte', eventId: 'eA', device: IPH, now: at(5) }),
   ] };
   const tabSales = [
-    makeSale({ cart: { cn: 2 }, products: P, payment: 'especes', received: 500, eventId: 'eB', device: TAB, now: at(2) }),
+    makeSale({ cart: { crepe: 2 }, products: P, payment: 'especes', received: 500, eventId: 'eB', device: TAB, now: at(2) }),
     makeSale({ cart: { soda: 1 }, products: P, payment: 'carte', eventId: 'eB', device: TAB, now: at(3) }),
   ];
   const file = exportFile({ sales: tabSales, events: [{ id: 'eB', name: 'loto ', date: '2027-01-17' }, { id: 'eZ', name: 'Autre', date: '2027-01-10' }], device: TAB, now: at(30) });
@@ -181,10 +181,41 @@ test('migration : les deux sandwichs deviennent Sandwich, le panier suit', () =>
   assert.equal(r.products[1].price, 320);          // garde le prix réglé sur l'appareil
   assert.deepEqual(r.cart, { eau: 1, sandwich: 3 });
   const again = migrateCatalog(r.products, r.cart);  // rien ne bouge la deuxième fois
-  assert.equal(again.products, r.products);
+  assert.deepEqual(again.products, r.products);
 });
 
 test('migration : un catalogue déjà modifié (un seul sandwich) n\'est pas touché', () => {
   const custom = [{ id: 'jb', name: 'Jambon beurre', price: 300, cat: 'miam' }];
-  assert.equal(migrateCatalog(custom, {}).products, custom);
+  assert.deepEqual(migrateCatalog(custom, {}).products, custom);
+});
+
+test('catalogue = les 8 tickets imprimés du club, plus le hot-dog', () => {
+  assert.deepEqual(P.map(p => [p.name, p.price]), [['Sandwich', 300], ['Hot-dog', 300], ['Chips', 100], ['Crêpe', 250], ['Gâteau', 100], ['Boisson', 200], ['Bière', 250], ['Eau', 100], ['Café', 100]]);
+});
+
+test('migration v3 : crêpes réunies, hot-dog gardé, noms des tickets', () => {
+  const v2 = [
+    { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
+    { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
+    { id: 'sandwich', name: 'Sandwich', price: 300, cat: 'miam', icon: 'jb' },
+    { id: 'cs', name: 'Crêpe sucre', price: 200, cat: 'douceurs', icon: 'cs' },
+    { id: 'cn', name: 'Crêpe nutella / confiture', price: 250, cat: 'douceurs', icon: 'cn' },
+    { id: 'gateau', name: 'Gâteau (part)', price: 100, cat: 'douceurs', icon: 'gateau' },
+    { id: 'biere', name: 'Bière blonde', price: 250, cat: 'boissons', icon: 'biere' },
+    { id: 'eau', name: 'Eau 50 cl', price: 100, cat: 'boissons', icon: 'eau' },
+    { id: 'soda', name: 'Soda', price: 200, cat: 'boissons', icon: 'soda' },
+    { id: 'cafe', name: 'Café', price: 100, cat: 'boissons', icon: 'cafe' },
+  ];
+  const r = migrateCatalog(v2, { cs: 1, cn: 2, hotdog: 1, soda: 1 }, 2);
+  const onSale = r.products.filter(p => !p.off);
+  assert.deepEqual(onSale.map(p => p.name).sort(), P.map(p => p.name).sort());
+  assert.equal(r.products.find(p => p.id === 'crepe').price, 250);
+  assert.ok(!r.products.find(p => p.id === 'hotdog').off);
+  assert.deepEqual(r.cart, { hotdog: 1, soda: 1, crepe: 3 });
+  assert.deepEqual(migrateCatalog(r.products, r.cart, 2).products, r.products);
+});
+
+test('migration v3 : un nom modifié à la main est gardé', () => {
+  const mine = [{ id: 'biere', name: 'Bière ATC', price: 300, cat: 'boissons' }];
+  assert.deepEqual(migrateCatalog(mine, {}, 2).products, mine);
 });

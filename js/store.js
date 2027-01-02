@@ -23,7 +23,7 @@ export function load() {
   let products = read(K.products, null), cart = read(K.cart, {});
   if (!products) products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
   else if ((read(K.catalog, 1)) < CATALOG_VERSION) {
-    ({ products, cart } = migrateCatalog(products, cart));
+    ({ products, cart } = migrateCatalog(products, cart, read(K.catalog, 1)));
     write(K.products, products); write(K.cart, cart);
   }
   write(K.catalog, CATALOG_VERSION);

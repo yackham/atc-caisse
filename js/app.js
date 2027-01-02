@@ -4,12 +4,12 @@ import {
 } from './engine.js';
 import { load, save, newEvent, askPersistence, newDeviceId } from './store.js';
 
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const S = load();
 const ui = { tab: 'caisse', cat: 'tout', pay: 'especes', received: null, scope: 'event' };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ICONS = ['chips', 'hotdog', 'jb', 'jf', 'cs', 'cn', 'gateau', 'biere', 'eau', 'soda', 'coca', 'icetea', 'orangina', 'cafe', 'autre'];
+const ICONS = ['chips', 'hotdog', 'jb', 'jf', 'cs', 'cn', 'gateau', 'biere', 'eau', 'soda', 'coca', 'icetea', 'orangina', 'cafe', 'carton', 'carton-sp', 'autre'];
 const ic = (k, cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${ICONS.includes(k) ? k : 'autre'}"/></svg>`;
 const MASCOT = '<span class="mini"><img src="icons/mascotte.webp" alt=""></span>';
 const event = () => S.events.find(e => e.id === S.current);
@@ -68,7 +68,7 @@ function viewCaisse() {
   const bar = `<button class="bar" data-act="pay" ${nb ? '' : 'disabled'}><span><small>${lbl}</small>Encaisser</span><span class="tt">${euro(tot)}</span></button>`;
   return `${top('Caisse')}
   <div class="cols"><div class="left">
-   <div class="tabs">${[['tout', 'Tout'], ...CATEGORIES.map(c => [c.id, c.name])].map(([id, n]) => `<button data-cat="${id}" class="${ui.cat === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+   <div class="tabs fill">${[['tout', 'Tout'], ...CATEGORIES.map(c => [c.id, c.name.replace(/^(Le|Les) /, '').replace(/^./, m => m.toUpperCase())])].map(([id, n]) => `<button data-cat="${id}" class="${ui.cat === id ? 'on' : ''}">${n}</button>`).join('')}</div>
    <div class="grid">${list.map(p => `<div class="cell"><button class="it" data-p="${p.id}" aria-label="${esc(p.name)}, ${euro(p.price)}">${ic(p.icon)}<span class="n">${esc(p.name)}</span><span class="p">${euro(p.price)}</span>${S.cart[p.id] ? `<span class="q">${S.cart[p.id]}</span>` : ''}</button>${S.cart[p.id] ? `<button class="minus" data-minus="${p.id}" aria-label="Retirer un ${esc(p.name)}">−</button>` : ''}</div>`).join('') || '<div class="empty">Aucun article ici. Ajoutez-en dans l\'onglet Articles.</div>'}</div>
    ${bar}
   </div>

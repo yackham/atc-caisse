@@ -10,7 +10,7 @@ Suivre le skill `dev-appli-studio` (règles de Yann). Ce fichier ne garde que ce
 - Plusieurs appareils : export `.json` (Bilan › Envoyer les ventes), import avec aperçu (`planMerge`) :
   identifiants de vente préfixés par l'appareil, jamais de doublon, événement rattaché par nom + date,
   annulation reprise si plus récente (`updatedAt`).
-- Pas d'éco-cup (décision de Yann, 01/01/2027). Une tuile par ticket imprimé (choix de Yann) : « Sandwich » pour les deux sandwichs, « Soda » pour Coca, Ice tea, Orangina ; le détail se fait à la buvette. Les crêpes restent deux tuiles (prix différents).
+- Pas d'éco-cup (décision de Yann, 01/01/2027). La caisse suit les 8 tickets imprimés du club (choix de Yann, 02/01/2027) : Sandwich 3 €, Chips 1 €, Crêpe 2,50 €, Gâteau 1 €, Boisson 2 €, Bière 2,50 €, Eau 1 €, Café 1 €. Le détail (quel sandwich, quel soda) se fait à la buvette. Pas de hot-dog (pas de ticket). Les anciens appareils passent au catalogue par `migrateCatalog`.
 - Après « Enregistrer », le récap en gros sert à la personne qui remet les tickets : ne pas le retirer.
 
 ## Fichiers

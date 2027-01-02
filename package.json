@@ -1,6 +1,6 @@
 {
   "name": "atc-caisse",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "type": "module",
   "description": "Caisse de buvette de l'Autruche Tennis Club",

@@ -4,7 +4,7 @@ import {
 } from './engine.js';
 import { load, save, newEvent, askPersistence, newDeviceId } from './store.js';
 
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 const S = load();
 const ui = { tab: 'caisse', cat: 'tout', pay: 'especes', received: null, scope: 'event' };
 const $ = s => document.querySelector(s);
@@ -14,6 +14,11 @@ const ic = (k, cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden
 const MASCOT = '<span class="mini"><img src="icons/mascotte.webp" alt=""></span>';
 const event = () => S.events.find(e => e.id === S.current);
 const eventSales = () => S.sales.filter(s => s.eventId === S.current);
+// Ventes et Bilan peuvent consulter un autre événement sans changer celui de la caisse.
+const viewedId = () => (ui.view && S.events.some(e => e.id === ui.view) ? ui.view : S.current);
+const viewed = () => S.events.find(e => e.id === viewedId());
+const viewedSales = () => S.sales.filter(s => s.eventId === viewedId());
+const byDate = () => S.events.map((e, i) => [e, i]).sort((a, b) => (b[0].date || '').localeCompare(a[0].date || '') || b[1] - a[1]).map(x => x[0]);
 const active = () => S.products.filter(p => !p.off);
 
 document.documentElement.dataset.theme = S.theme;
@@ -35,8 +40,9 @@ function eventLabel(e = event()) {
   return `${e.name} · ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
 }
 
-function top(title, withEvent = true) {
-  return `<header class="top"><h1>${title}</h1>${withEvent ? `<button class="chip" data-act="event">${esc(eventLabel())}</button>` : ''}${MASCOT}</header>`;
+function top(title, withEvent = true, hist = false) {
+  const chip = hist ? `<button class="chip" data-act="hist">${esc(eventLabel(viewed()))} ▾</button>` : `<button class="chip" data-act="event">${esc(eventLabel())}</button>`;
+  return `<header class="top"><h1>${title}</h1>${withEvent ? chip : ''}${MASCOT}</header>`;
 }
 
 // ---------- rail ----------
@@ -108,11 +114,15 @@ function sheetRecap(sale) {
 }
 
 // ---------- ventes ----------
+function pastNote() {
+  if (viewedId() === S.current) return '';
+  return `<div class="card"><button class="row" data-act="now"><span class="l"><span>Ancien événement, en lecture<div class="sub">La caisse continue sur ${esc(eventLabel())}</div></span></span><span class="chip">Revenir</span></button></div>`;
+}
 function viewVentes() {
-  const list = eventSales().slice().reverse();
+  const list = viewedSales().slice().reverse();
   const ok = list.filter(s => !s.cancelled);
   const multi = new Set(list.map(s => s.device?.id)).size > 1;
-  return `${top('Ventes')}<div class="scr">
+  return `${top('Ventes', true, true)}<div class="scr">${pastNote()}
    <div class="st">${ok.length} vente${ok.length > 1 ? 's' : ''}<span>${euro(summarize(list).total)}</span></div>
    <div class="card">${list.map(s => `<button class="row ${s.cancelled ? 'cx' : ''}" data-sale="${s.id}"><span class="l"><span><b style="font-size:14px">${hourText(s.at)}</b>${multi ? ` <span class="sub">· ${esc(s.device?.name ?? 'appareil inconnu')}</span>` : ''}<div class="sub">${esc(s.lines.map(l => `${l.qty} ${l.name}`).join(', '))}</div></span></span><b>${euro(s.total)}</b><span class="chev">›</span></button>`).join('') || '<div class="empty">Aucune vente pour cet événement.</div>'}</div></div>`;
 }
@@ -129,14 +139,14 @@ function sheetSale(id) {
 
 // ---------- bilan ----------
 function viewBilan() {
-  const sales = ui.scope === 'event' ? eventSales() : S.sales;
+  const sales = ui.scope === 'event' ? viewedSales() : S.sales;
   const b = summarize(sales);
   const mx = b.products[0]?.revenue || 1;
   const prod = id => S.products.find(p => p.id === id);
   const hmax = Math.max(1, ...b.hours.map(h => h.count));
-  return `${top('Bilan')}<div class="scr">
-   <div class="tabs" style="padding:0 0 4px"><button data-scope="event" class="${ui.scope === 'event' ? 'on' : ''}">Cet événement</button><button data-scope="all" class="${ui.scope === 'all' ? 'on' : ''}">Tous les événements</button></div>
-   <div class="card" style="margin-top:10px"><div class="sub">${ui.scope === 'event' ? 'Ventes de ' + esc(event()?.name ?? '') : 'Ventes depuis le début'}</div><div class="big">${euro(b.total)}</div>
+  return `${top('Bilan', true, ui.scope === 'event')}<div class="scr">${ui.scope === 'event' ? pastNote() : ''}
+   <div class="tabs" style="padding:0 0 4px"><button data-scope="event" class="${ui.scope === 'event' ? 'on' : ''}">Un événement</button><button data-scope="all" class="${ui.scope === 'all' ? 'on' : ''}">Tous les événements</button></div>
+   <div class="card" style="margin-top:10px"><div class="sub">${ui.scope === 'event' ? 'Ventes de ' + esc(viewed()?.name ?? '') : 'Ventes depuis le début'}</div><div class="big">${euro(b.total)}</div>
     <div class="kp"><div><b>${b.count}</b><span>clients</span></div><div><b>${euro(b.average)}</b><span>panier moyen</span></div><div><b>${b.peakHour == null ? '–' : b.peakHour + ' h'}</b><span>le pic</span></div></div></div>
    ${b.count ? `<div class="st">Ce qui rapporte le plus<span>recette</span></div>
    <div class="card">${b.products.slice(0, 10).map(p => `<div class="hb">${ic(prod(p.id)?.icon)}<span>${esc(p.name)} <span class="sub">× ${p.qty}</span></span><i style="width:${p.revenue / mx * 100}%"></i><b>${euro(p.revenue)}</b></div>`).join('')}</div>
@@ -195,11 +205,18 @@ function sheetEvent() {
   openSheet(`<div class="sh"><h2>Événement</h2><button class="x" data-act="close" aria-label="Fermer">×</button></div>
    <div class="sub">Les ventes sont rangées par événement : loto, tournoi, TMC…</div>
    <div class="sec"><span>En cours</span></div>
-   ${S.events.slice().reverse().map(e => `<button class="row" data-ev="${e.id}"><span class="l">${esc(eventLabel(e))}</span><span class="${e.id === S.current ? 'chip' : 'chev'}">${e.id === S.current ? 'en cours' : '›'}</span></button>`).join('')}
+   ${byDate().map(e => `<button class="row" data-ev="${e.id}"><span class="l">${esc(eventLabel(e))}</span><span class="${e.id === S.current ? 'chip' : 'chev'}">${e.id === S.current ? 'en cours' : '›'}</span></button>`).join('')}
    <form id="ef"><div class="sec"><span>Nouvel événement</span></div>
     <label class="lbl" for="en">Nom</label><input id="en" placeholder="Tournoi, TMC, Loto…" maxlength="30" autocomplete="off">
     <label class="lbl" for="ed">Date</label><input id="ed" type="date" value="${today}">
     <div class="foot"><button class="btn p">Commencer cet événement</button></div></form>`);
+}
+
+function sheetHistory() {
+  openSheet(`<div class="sh"><h2>Historique</h2><button class="x" data-act="close" aria-label="Fermer">×</button></div>
+   <div class="sub">Consulter les ventes d'un événement. La caisse reste sur ${esc(eventLabel())}</div>
+   <div class="sec"><span>Événements</span><span>${S.events.length}</span></div>
+   ${byDate().map(e => { const b = summarize(S.sales.filter(s => s.eventId === e.id)); return `<button class="row" data-view-ev="${e.id}"><span class="l"><span>${esc(eventLabel(e))}<div class="sub">${b.count} vente${b.count > 1 ? 's' : ''} · ${euro(b.total)}</div></span></span>${e.id === S.current ? '<span class="chip">en cours</span>' : ''}${e.id === viewedId() ? '<b>✓</b>' : '<span class="chev">›</span>'}</button>`; }).join('')}`, 'hist');
 }
 
 // ---------- export ----------
@@ -214,13 +231,13 @@ async function shareFile(name, type, text) {
 }
 const stamp = () => newEvent('').date;
 function exportCSV() {
-  const sales = ui.scope === 'event' ? eventSales() : S.sales;
+  const sales = ui.scope === 'event' ? viewedSales() : S.sales;
   if (!sales.length) return toast('Aucune vente à exporter');
-  const slug = (ui.scope === 'event' ? event()?.name : 'toutes') || 'ventes';
+  const slug = (ui.scope === 'event' ? viewed()?.name : 'toutes') || 'ventes';
   shareFile(`ventes-atc-${slug.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${stamp()}.csv`, 'text/csv', salesToCSV(sales, S.events));
 }
 function exportJSON() {
-  const sales = ui.scope === 'event' ? eventSales() : S.sales;
+  const sales = ui.scope === 'event' ? viewedSales() : S.sales;
   if (!sales.length) return toast('Aucune vente à envoyer');
   const name = (S.device?.name || 'appareil').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
   shareFile(`ventes-atc-${name}-${stamp()}.json`, 'application/json', JSON.stringify(exportFile({ sales, events: S.events, device: S.device })));
@@ -357,13 +374,16 @@ document.addEventListener('click', e => {
     return;
   }
   if ((el = c("[data-th]"))) { S.theme = el.dataset.th; save.theme(S.theme); document.documentElement.dataset.theme = S.theme; setThemeColor(); render(); return; }
-  if ((el = c('[data-ev]'))) { S.current = el.dataset.ev; save.current(S.current); closeSheet(); render(); return; }
+  if ((el = c('[data-view-ev]'))) { ui.view = el.dataset.viewEv; ui.scope = 'event'; closeSheet(); render(); return; }
+  if ((el = c('[data-ev]'))) { S.current = el.dataset.ev; ui.view = null; save.current(S.current); closeSheet(); render(); return; }
   const act = c('[data-act]')?.dataset.act;
   if (act === 'pay') return sheetPay();
   if (act === 'save') return saveSale();
   if (act === 'close') return closeSheet();
   if (act === 'clear') { S.cart = {}; save.cart(S.cart); render(); return; }
   if (act === 'event') return sheetEvent();
+  if (act === 'hist') return sheetHistory();
+  if (act === 'now') { ui.view = null; render(); return; }
   if (act === 'csv') return exportCSV();
   if (act === 'json') return exportJSON();
   if (act === 'import') return pickImport();
@@ -387,7 +407,7 @@ document.addEventListener('submit', e => {
     const name = $('#en').value.trim();
     if (!name) return toast('Donnez un nom à l\'événement');
     const ev = newEvent(name, $('#ed').value ? $('#ed').value + 'T12:00' : new Date());
-    S.events.push(ev); S.current = ev.id; save.events(S.events); save.current(S.current);
+    S.events.push(ev); S.current = ev.id; ui.view = null; save.events(S.events); save.current(S.current);
     closeSheet(); ui.tab = 'caisse'; render(); toast(`${name} commence`);
   }
 });

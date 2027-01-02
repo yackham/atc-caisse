@@ -12,6 +12,7 @@ export const CATEGORIES = [
 // le détail (jambon beurre ou fromage, quel soda) se fait à la buvette.
 export const DEFAULT_PRODUCTS = [
   { id: 'sandwich', name: 'Sandwich', price: 300, cat: 'miam', icon: 'jb' },
+  { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
   { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
   { id: 'crepe', name: 'Crêpe', price: 250, cat: 'douceurs', icon: 'cn' },
   { id: 'gateau', name: 'Gâteau', price: 100, cat: 'douceurs', icon: 'gateau' },
@@ -23,8 +24,8 @@ export const DEFAULT_PRODUCTS = [
 
 // Passage des appareils déjà installés au catalogue des tickets imprimés.
 // v2 : les deux sandwichs deviennent « Sandwich ».
-// v3 (02/01/2027) : les 8 tickets du club. Les deux crêpes deviennent « Crêpe » à 2,50 €, le hot-dog
-// (pas de ticket) est retiré de la vente mais reste dans Articles, les noms suivent les tickets.
+// v3 (02/01/2027) : les 8 tickets du club, plus le hot-dog gardé à la demande de Yann.
+// Les deux crêpes deviennent « Crêpe » à 2,50 €, les noms suivent les tickets.
 // On ne touche qu'à ce qui est encore d'origine ; le panier suit.
 export const CATALOG_VERSION = 3;
 const TICKET_NAMES = { 'Gâteau (part)': 'Gâteau', 'Bière blonde': 'Bière', 'Eau 50 cl': 'Eau', 'Soda': 'Boisson' };
@@ -51,7 +52,6 @@ export function migrateCatalog(products, cart = {}, from = 1) {
     r = fold(r.products, r.cart, ['cs', 'cn'], { id: 'crepe', name: 'Crêpe', price: cn ? cn.price : 250, cat: cn ? cn.cat : 'douceurs', icon: 'cn' });
     const c = { ...r.cart };
     const next = r.products.map(p => {
-      if (p.id === 'hotdog' && p.name === 'Hot-dog' && !p.off) { delete c.hotdog; return { ...p, off: true }; }
       return TICKET_NAMES[p.name] ? { ...p, name: TICKET_NAMES[p.name] } : p;
     });
     r = { products: next, cart: c };

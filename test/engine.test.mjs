@@ -189,11 +189,11 @@ test('migration : un catalogue déjà modifié (un seul sandwich) n\'est pas tou
   assert.deepEqual(migrateCatalog(custom, {}).products, custom);
 });
 
-test('catalogue = les 8 tickets imprimés du club', () => {
-  assert.deepEqual(P.map(p => [p.name, p.price]), [['Sandwich', 300], ['Chips', 100], ['Crêpe', 250], ['Gâteau', 100], ['Boisson', 200], ['Bière', 250], ['Eau', 100], ['Café', 100]]);
+test('catalogue = les 8 tickets imprimés du club, plus le hot-dog', () => {
+  assert.deepEqual(P.map(p => [p.name, p.price]), [['Sandwich', 300], ['Hot-dog', 300], ['Chips', 100], ['Crêpe', 250], ['Gâteau', 100], ['Boisson', 200], ['Bière', 250], ['Eau', 100], ['Café', 100]]);
 });
 
-test('migration v3 : crêpes réunies, hot-dog retiré de la vente, noms des tickets', () => {
+test('migration v3 : crêpes réunies, hot-dog gardé, noms des tickets', () => {
   const v2 = [
     { id: 'chips', name: 'Chips', price: 100, cat: 'miam', icon: 'chips' },
     { id: 'hotdog', name: 'Hot-dog', price: 300, cat: 'miam', icon: 'hotdog' },
@@ -210,8 +210,8 @@ test('migration v3 : crêpes réunies, hot-dog retiré de la vente, noms des tic
   const onSale = r.products.filter(p => !p.off);
   assert.deepEqual(onSale.map(p => p.name).sort(), P.map(p => p.name).sort());
   assert.equal(r.products.find(p => p.id === 'crepe').price, 250);
-  assert.equal(r.products.find(p => p.id === 'hotdog').off, true);   // toujours dans Articles
-  assert.deepEqual(r.cart, { soda: 1, crepe: 3 });
+  assert.ok(!r.products.find(p => p.id === 'hotdog').off);
+  assert.deepEqual(r.cart, { hotdog: 1, soda: 1, crepe: 3 });
   assert.deepEqual(migrateCatalog(r.products, r.cart, 2).products, r.products);
 });
 

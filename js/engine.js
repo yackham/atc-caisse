@@ -6,6 +6,7 @@ export const CATEGORIES = [
   { id: 'miam', name: 'Le Miam' },
   { id: 'douceurs', name: 'Les douceurs' },
   { id: 'boissons', name: 'Les boissons' },
+  { id: 'loto', name: 'Le loto' },
 ];
 
 // Tarifs de l'affiche du loto (janvier 2027). Une tuile par ticket imprimé (choix de Yann, 01/01/2027) :
@@ -20,6 +21,8 @@ export const DEFAULT_PRODUCTS = [
   { id: 'biere', name: 'Bière', price: 250, cat: 'boissons', icon: 'biere' },
   { id: 'eau', name: 'Eau', price: 100, cat: 'boissons', icon: 'eau' },
   { id: 'cafe', name: 'Café', price: 100, cat: 'boissons', icon: 'cafe' },
+  { id: 'carton', name: 'Carton supplémentaire', price: 200, cat: 'loto', icon: 'carton' },
+  { id: 'carton-sp', name: 'Carton partie spéciale', price: 500, cat: 'loto', icon: 'carton-sp' },
 ];
 
 // Passage des appareils déjà installés au catalogue des tickets imprimés.
@@ -27,7 +30,8 @@ export const DEFAULT_PRODUCTS = [
 // v3 (02/01/2027) : les 8 tickets du club, plus le hot-dog gardé à la demande de Yann.
 // Les deux crêpes deviennent « Crêpe » à 2,50 €, les noms suivent les tickets.
 // On ne touche qu'à ce qui est encore d'origine ; le panier suit.
-export const CATALOG_VERSION = 3;
+// v4 (02/01/2027) : les deux cartons de loto, ajoutés à la fin (demande de Yann).
+export const CATALOG_VERSION = 4;
 const TICKET_NAMES = { 'Gâteau (part)': 'Gâteau', 'Bière blonde': 'Bière', 'Eau 50 cl': 'Eau', 'Soda': 'Boisson' };
 function fold(products, cart, fromIds, into) {
   const olds = fromIds.map(id => products.find(p => p.id === id));
@@ -55,6 +59,10 @@ export function migrateCatalog(products, cart = {}, from = 1) {
       return TICKET_NAMES[p.name] ? { ...p, name: TICKET_NAMES[p.name] } : p;
     });
     r = { products: next, cart: c };
+  }
+  if (from < 4) {
+    const add = DEFAULT_PRODUCTS.filter(p => p.cat === 'loto' && !r.products.some(x => x.id === p.id)).map(p => ({ ...p }));
+    if (add.length) r = { products: [...r.products, ...add], cart: r.cart };
   }
   return r;
 }

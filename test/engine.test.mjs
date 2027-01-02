@@ -174,23 +174,24 @@ test('une tuile par ticket : un seul Sandwich', () => {
   assert.equal(P.find(p => p.id === 'sandwich').price, 300);
 });
 
+const noLoto = r => ({ ...r, products: r.products.filter(p => p.cat !== 'loto') });
 test('migration : les deux sandwichs deviennent Sandwich, le panier suit', () => {
   const old = [{ id: 'chips', name: 'Chips', price: 100, cat: 'miam' }, { id: 'jb', name: 'Jambon beurre', price: 320, cat: 'miam', icon: 'jb' }, { id: 'jf', name: 'Jambon fromage', price: 300, cat: 'miam', icon: 'jf' }, { id: 'eau', name: 'Eau', price: 100, cat: 'boissons' }];
-  const r = migrateCatalog(old, { jb: 1, jf: 2, eau: 1 });
+  const r = noLoto(migrateCatalog(old, { jb: 1, jf: 2, eau: 1 }));
   assert.deepEqual(r.products.map(p => p.id), ['chips', 'sandwich', 'eau']);
   assert.equal(r.products[1].price, 320);          // garde le prix réglé sur l'appareil
   assert.deepEqual(r.cart, { eau: 1, sandwich: 3 });
-  const again = migrateCatalog(r.products, r.cart);  // rien ne bouge la deuxième fois
+  const again = noLoto(migrateCatalog(r.products, r.cart));  // rien ne bouge la deuxième fois
   assert.deepEqual(again.products, r.products);
 });
 
 test('migration : un catalogue déjà modifié (un seul sandwich) n\'est pas touché', () => {
   const custom = [{ id: 'jb', name: 'Jambon beurre', price: 300, cat: 'miam' }];
-  assert.deepEqual(migrateCatalog(custom, {}).products, custom);
+  assert.deepEqual(noLoto(migrateCatalog(custom, {})).products, custom);
 });
 
 test('catalogue = les 8 tickets imprimés du club, plus le hot-dog', () => {
-  assert.deepEqual(P.map(p => [p.name, p.price]), [['Sandwich', 300], ['Hot-dog', 300], ['Chips', 100], ['Crêpe', 250], ['Gâteau', 100], ['Boisson', 200], ['Bière', 250], ['Eau', 100], ['Café', 100]]);
+  assert.deepEqual(P.map(p => [p.name, p.price]), [['Sandwich', 300], ['Hot-dog', 300], ['Chips', 100], ['Crêpe', 250], ['Gâteau', 100], ['Boisson', 200], ['Bière', 250], ['Eau', 100], ['Café', 100], ['Carton supplémentaire', 200], ['Carton partie spéciale', 500]]);
 });
 
 test('migration v3 : crêpes réunies, hot-dog gardé, noms des tickets', () => {
@@ -209,6 +210,7 @@ test('migration v3 : crêpes réunies, hot-dog gardé, noms des tickets', () => 
   const r = migrateCatalog(v2, { cs: 1, cn: 2, hotdog: 1, soda: 1 }, 2);
   const onSale = r.products.filter(p => !p.off);
   assert.deepEqual(onSale.map(p => p.name).sort(), P.map(p => p.name).sort());
+  assert.deepEqual(r.products.slice(-2).map(p => p.id), ['carton', 'carton-sp']);   // à la fin
   assert.equal(r.products.find(p => p.id === 'crepe').price, 250);
   assert.ok(!r.products.find(p => p.id === 'hotdog').off);
   assert.deepEqual(r.cart, { hotdog: 1, soda: 1, crepe: 3 });
@@ -217,5 +219,12 @@ test('migration v3 : crêpes réunies, hot-dog gardé, noms des tickets', () => 
 
 test('migration v3 : un nom modifié à la main est gardé', () => {
   const mine = [{ id: 'biere', name: 'Bière ATC', price: 300, cat: 'boissons' }];
-  assert.deepEqual(migrateCatalog(mine, {}, 2).products, mine);
+  assert.deepEqual(noLoto(migrateCatalog(mine, {}, 2)).products, mine);
+});
+
+test('migration v4 : les cartons arrivent une seule fois, à la fin', () => {
+  const mine = [{ id: 'biere', name: 'Bière', price: 250, cat: 'boissons' }];
+  const r = migrateCatalog(mine, {}, 3);
+  assert.deepEqual(r.products.map(p => p.id), ['biere', 'carton', 'carton-sp']);
+  assert.deepEqual(migrateCatalog(r.products, {}, 3).products, r.products);
 });

@@ -9,7 +9,7 @@ const S = load();
 const ui = { tab: 'caisse', cat: 'tout', pay: 'especes', received: null, scope: 'event' };
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ICONS = ['chips', 'hotdog', 'jb', 'jf', 'cs', 'cn', 'gateau', 'biere', 'eau', 'soda', 'coca', 'icetea', 'orangina', 'cafe', 'autre'];
+const ICONS = ['chips', 'hotdog', 'jb', 'jf', 'cs', 'cn', 'gateau', 'biere', 'eau', 'soda', 'coca', 'icetea', 'orangina', 'cafe', 'carton', 'carton-sp', 'autre'];
 const ic = (k, cls = '') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${ICONS.includes(k) ? k : 'autre'}"/></svg>`;
 const MASCOT = '<span class="mini"><img src="icons/mascotte.webp" alt=""></span>';
 const event = () => S.events.find(e => e.id === S.current);

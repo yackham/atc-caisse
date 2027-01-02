@@ -24,7 +24,8 @@ h1,h2,h3,.f{font-family:Barlow,-apple-system,system-ui,sans-serif;margin:0;line-
 
 /* en-tête */
 .top{display:flex;align-items:center;gap:8px;padding:6px 4px 12px}
-.top h1{font-size:28px;font-weight:800;flex:1}
+.top h1{font-size:28px;font-weight:800;flex:1 0 auto}
+.top .chip{min-width:0;flex:0 1 auto;max-width:none}
 .chip{background:var(--ch);color:var(--acc);font-weight:700;font-size:13px;padding:7px 12px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
 .mini{width:36px;height:36px;border-radius:50%;background:var(--c);overflow:hidden;position:relative;flex:none}
 .mini img{position:absolute;height:92%;left:50%;transform:translateX(-50%);bottom:-2px}
@@ -32,7 +33,9 @@ h1,h2,h3,.f{font-family:Barlow,-apple-system,system-ui,sans-serif;margin:0;line-
 /* onglets de rubrique */
 .tabs{display:flex;gap:6px;padding:0 4px 10px;overflow-x:auto;scrollbar-width:none;flex:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{padding:8px 14px;border-radius:99px;background:var(--c);color:var(--m);font-weight:700;font-size:14px;white-space:nowrap;min-height:38px}
+.tabs button{flex:none;padding:8px 14px;border-radius:99px;background:var(--c);color:var(--m);font-weight:700;font-size:14px;white-space:nowrap;min-height:38px}
+.tabs.fill{overflow:visible}
+.tabs.fill button{flex:1 1 auto;padding:8px 10px}
 .tabs button.on{background:var(--ch);color:var(--t)}
 
 /* grille de produits */
